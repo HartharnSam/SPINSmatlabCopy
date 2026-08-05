@@ -1,3 +1,12 @@
-delete *diagnos*
+delete *diagnost*
 delete plot_times.txt
+delete plot_times.mat
 delete *stresses*
+delete u.*
+delete w.*
+delete rho.*
+delete v.*
+delete p.*
+delete *grid*
+delete vorty.*
+delete *.x
