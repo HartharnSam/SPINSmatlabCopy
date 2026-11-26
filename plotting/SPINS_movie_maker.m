@@ -207,11 +207,12 @@ for ii = min_t:max_t
         if ii == min_t
             c = colorbar(ax(positioning.rho));
             ylabel(c, '$\rho (kg m^{-3})$');
-            clim(gca, rholimits);
+            caxis(gca, rholimits);
             %title('Density')
             title(subplot_labels(positioning.rho, 2))
             pcolor_plots(positioning.rho) = 1;
         end
+        
     end
     %% U Velocity
     if ~isempty(positioning.u)
@@ -440,8 +441,8 @@ for ii = min_t:max_t
         title(subplot_labels(positioning.bot_stresses, 2))
         pcolor_plots(positioning.bot_stresses) = 1;
     end
-    %% Correct axis titles etc.
-    if ii == min_t
+     %% Correct axis titles etc.
+     if ii == min_t
 
         for i = 1:n_columns
             [~, last_in_column(i)] = find((pcolor_plots(i,:) == 1), 1, 'last');

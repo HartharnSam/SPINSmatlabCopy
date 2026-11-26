@@ -3,3 +3,5 @@ initialread.m
 SPINSmatlab_Conf.m
 *.asv
 *bkp.m
+*_magda.m
+*_seph.m
