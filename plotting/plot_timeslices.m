@@ -15,9 +15,9 @@ function ax_handles = plot_timeslices(ColumnProperties, c_range, labelled_column
 %
 % Outputs:
 %   ax - handles for axes created in ax{jj}(ii) format where jj is number
-%   of columns, ii number of times. 
-% Other m-files required: cmocean, colormap_richardson, figure_print_format, 
-% spinsgrid2d, spins_params, subplot_labels, 
+%   of columns, ii number of times.
+% Other m-files required: cmocean, colormap_richardson, figure_print_format,
+% spinsgrid2d, spins_params, subplot_labels,
 % find_contour, spins_reader_new,  dfiread
 %
 % Subfunctions:
@@ -48,8 +48,9 @@ end
 
 tlo = tiledlayout(1, n_columns,'TileSpacing','compact', ...
     'Padding','compact');
-%betterplots(gcf);
 figure_print_format(gcf);
+
+orig_dir = pwd;
 
 % Settings for each field option
 Fields = ["rho", "u", "v", "w", "vorty", "rho_diff", "image", "ri", "diss"];
@@ -63,7 +64,7 @@ tlo_1 = gobjects(1, length(ColumnProperties));
 for jj = 1:n_columns
     ax_handles{jj} = gobjects(1, length(ColumnProperties{jj}.Times));
     tlo_1(jj) = tiledlayout(tlo, n_times, 1,'TileSpacing','tight', ...
-        'Padding','none');
+        'Padding','tight');
     tlo_1(jj).Layout.Tile = jj;
 
     for ii = 1:length(ColumnProperties{jj}.Times)
@@ -131,10 +132,10 @@ for jj = 1:n_columns
             case 'model_diff'
                 data = get_spins_data(var, ColumnProperties{jj}.Times(ii));
                 % TODO: Consider efficiency of including xinds and z inds here
-
+                prevDir = pwd;
                 cd(ColumnProperties{jj}.ReferenceDirectory)
                 ref_data = get_spins_data(var, ColumnProperties{jj}.RefTimes(ii));
-                cd(ColumnProperties{jj}.DirectoryName);
+                cd(prevDir);
                 data = data-ref_data;
 
                 if isfield(ColumnProperties{jj}, "FGType")
@@ -171,10 +172,11 @@ for jj = 1:n_columns
         end
 
         %PLOTTING BITS HERE
-        pcolor(ax_handles{jj}(ii), x, z, data); shading(ax_handles{jj}(ii),'flat') 
+        pcolor(ax_handles{jj}(ii), x, z, data); shading(ax_handles{jj}(ii),'flat')
         axes(ax_handles{jj}(ii));
+
         clim(ax_handles{jj}(ii), c_range);
-        clrmap = cmap_dict(ColumnProperties{jj}.Field);
+        clrmap = cmap_dict(ColumnProperties{jj}.Field); 
         clrmap = clrmap{1};
         colormap(ax_handles{jj}(ii), clrmap());
 
@@ -196,7 +198,7 @@ for jj = 1:n_columns
             end
         end
 
-        %% Format individual axes
+        %% Do formatting for each axis
         if ii == n_times
             xlabel(ax_handles{jj}(ii), '$x$ (m)');
         else
@@ -209,10 +211,11 @@ for jj = 1:n_columns
         else
             ylim(ax_handles{jj}(ii), ylims);
         end
+
         if jj ~= 1
             yticklabels(ax_handles{jj}(ii), []);
         end
-        box(ax_handles{jj}(ii), 'off')
+        box(ax_handles{jj}(ii), 'off');
 
     end
 
@@ -223,8 +226,8 @@ for jj = 1:n_columns
     end
     if jj == 1
         ylabel(tlo, '$z$ (m)')
-        
     end
+    cd(orig_dir);
 
 end
 
