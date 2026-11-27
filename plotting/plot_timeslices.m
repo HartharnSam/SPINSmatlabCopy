@@ -53,10 +53,10 @@ figure_print_format(gcf);
 orig_dir = pwd;
 
 % Settings for each field option
-Fields = ["rho", "u", "v", "w", "vorty", "rho_diff", "image", "ri", "diss"];
-clabel_defs = ["$\rho$ (kg m$^{-3}$)", "$u$ (m s$^{-1}$)", "$v$ (m s$^{-1}$)", "$w$ (m s$^{-1}$)", "$\omega$ (s$^{-1}$)", "$\Delta\rho$ (kg m$^{-3}$)", "", "Ri", "log$_{10}(\epsilon$ (m$^2$s$^{-3}$))"];
+Fields = ["rho", "rho_prime", "u", "v", "w", "vorty",  "image", "ri", "diss", "KE"];
+clabel_defs = ["$\rho$ (kg m$^{-3}$)", "$\rho'$ (kg m$^{-3}$)", "$u$ (m s$^{-1}$)", "$v$ (m s$^{-1}$)", "$w$ (m s$^{-1}$)", "$\omega$ (s$^{-1}$)", "", "Ri", "log$_{10}(\epsilon$ (m$^2$s$^{-3}$))", "KE density (kgm$^{-1}$s$^{-2}$)"];
 clab_dict = dictionary(Fields, clabel_defs);
-cmaps = {@() cmocean('dense'), @() cmocean('delta', 'pivot', 0), @() cmocean('delta', 'pivot', 0), @() cmocean('tarn', 'pivot', 0), @() cmocean('balance', 'pivot', 0), @() cmocean('balance', 'pivot', 0), @() singlecycle, @() colormap_richardson, @() cmocean('amp')};
+cmaps = {@() cmocean('dense'), @() cmocean('dense'), @() cmocean('delta', 'pivot', 0), @() cmocean('delta', 'pivot', 0), @() cmocean('tarn', 'pivot', 0), @() cmocean('balance', 'pivot', 0), @() singlecycle, @() colormap_richardson, @() cmocean('amp'), @() cmocean('amp')};
 cmap_dict = dictionary(Fields, cmaps);
 
 % Set up holding object for graphics objects
@@ -71,7 +71,6 @@ for jj = 1:n_columns
         ax_handles{jj}(ii) = nexttile(tlo_1(jj));
     end
 end
-
 
 for jj = 1:n_columns
     cd(ColumnProperties{jj}.DirectoryName);
@@ -176,8 +175,14 @@ for jj = 1:n_columns
         axes(ax_handles{jj}(ii));
 
         clim(ax_handles{jj}(ii), c_range);
-        clrmap = cmap_dict(ColumnProperties{jj}.Field); 
-        clrmap = clrmap{1};
+        try
+            clrmap = cmap_dict(ColumnProperties{jj}.Field); 
+            clrmap = clrmap{1};
+        catch
+            clrmap = @() cmocean('amp');
+            clab_dict(ColumnProperties{jj}.Field) = ColumnProperties{jj}.FieldLabel;
+        end
+
         colormap(ax_handles{jj}(ii), clrmap());
 
         if isfield(ColumnProperties{jj}, "FGType")
@@ -199,13 +204,14 @@ for jj = 1:n_columns
         end
 
         %% Do formatting for each axis
+        %daspect(ax_handles{jj}(ii), [1 100 1]); % Optional set daspect
+        %here
         if ii == n_times
             xlabel(ax_handles{jj}(ii), '$x$ (m)');
         else
             xticklabels(ax_handles{jj}(ii), []);
         end
         xlim(ax_handles{jj}(ii), ColumnProperties{jj}.xlimits);
-        ntitle(subplot_labels(n_times.*(jj-1) +ii  , 2), 'location', 'southeast');
         if isempty(ylims)
             ylim(ax_handles{jj}(ii), 'tight');
         else
@@ -217,13 +223,22 @@ for jj = 1:n_columns
         end
         box(ax_handles{jj}(ii), 'off');
 
+        % Add Time stamp (needs proper implementation)
+        %text(xlimits(1)*.1 + xlimits(2)*.9, -0.25, ['t = ', num2str(actual_times(actual_otpt_nums == ii)),' s'], 'FontSize', 14); % Writes the time of each plot
+        ntitle(subplot_labels(n_times.*(jj-1) +ii  , 2), 'location', 'southeast');
+
     end
 
-    if any(jj == labelled_columns)
-        c = colorbar(ax_handles{jj}(ii));
-        ylabel(c, clab_dict(ColumnProperties{jj}.Field));
+    if any(jj == labelled_columns) % Development note, it would improve ntitle placement for this to be done before ntitle
+        c = colorbar(ax_handles{jj}(ii)); 
+        cbar_label = clab_dict(ColumnProperties{jj}.Field);
+        if strcmpi(ColumnProperties{jj}.Type, 'model_diff')
+            cbar_label = "$\Delta$"+cbar_label;
+        end
+        ylabel(c, cbar_label);
         c.Layout.Tile = 'north';
     end
+
     if jj == 1
         ylabel(tlo, '$z$ (m)')
     end
@@ -252,35 +267,19 @@ iis = times;
 
 %% Start plotting
 for i=1:n_times
-
-
-
-    %daspect(s(i), [1 100 1]);
-    set(s(i), 'XDir', 'normal');
     %% Draw on slope, and outside
     hold(s(i), 'on')
     plot(s(i), x(:, 1), z(:, 1), 'k-','LineWidth', 1 );
     plot(s(i), x(:, end), z(:, end), 'k-', 'LineWidth', 1);
     drawnow
 
-    hold(s(i), 'off')
-    box(s(i), 'off')
-    set(s(i), 'TickDir', 'in');
 
-    %% Add Time stamp
-    %text(xlimits(1)*.1 + xlimits(2)*.9, -0.25, ['t = ', num2str(actual_times(actual_otpt_nums == ii)),' s'], 'FontSize', 14); % Writes the time of each plot
-
-contour_clrmap = brighten(cmocean("grey", 6), -.5); % Colours of the contour lines
-
-
-%{
-                a la
-                %% TODO: Efficiency Crop x and z grids
-                xlimits = ColumnProperties.x1;
-                xinds = find(x(:, 1)>xlimits(1) & x(:, 1)<xlimits(2));
-                x = x(xinds, :);
-                z_midline = z(params.Nx/2,:); % Take a profile at the mid-tank before cropping
-                    z = z(xinds, :);
-%}
+a la
+%% TODO: Efficiency Crop x and z grids
+xlimits = ColumnProperties.x1;
+xinds = find(x(:, 1)>xlimits(1) & x(:, 1)<xlimits(2));
+x = x(xinds, :);
+z_midline = z(params.Nx/2,:); % Take a profile at the mid-tank before cropping
+z = z(xinds, :);
 %}
 

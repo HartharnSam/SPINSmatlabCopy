@@ -66,6 +66,7 @@ hold on
 rho_scale = (mean(rho)/max(abs(rho(:)))+1)*params.Lx/2;
 plot(rho_scale, mean(z), 'w-');
 
+
 title('Density (upper panel) and u (lower panel)')
 %contourf(x,z,rho),shading flat % This is better for printed figures
 ylabel('z (m)')
