@@ -132,6 +132,7 @@ for jj = 1:n_columns
                 data = get_spins_data(var, ColumnProperties{jj}.Times(ii));
                 % TODO: Consider efficiency of including xinds and z inds here
                 prevDir = pwd;
+                cd(orig_dir)
                 cd(ColumnProperties{jj}.ReferenceDirectory)
                 ref_data = get_spins_data(var, ColumnProperties{jj}.RefTimes(ii));
                 cd(prevDir);
@@ -156,7 +157,6 @@ for jj = 1:n_columns
 
                 if isfield(ColumnProperties{jj}, "FGType")
                     if strcmpi(ColumnProperties{jj}.FGType, "quiver")
-                        error("This needs efficiency fixes before being usable, be careful of memory")
                         fnm_ii = strrep(fname{kk}, '####', sprintf('%04d',ColumnProperties{jj}.Times(ii)));
                         im = dfiread(fnm_ii); % read .dfi file
                         data_FG = im.cdata(:, :, 1)+(1i.*im.cdata(:, :, 2));
@@ -190,6 +190,13 @@ for jj = 1:n_columns
                 quiver(ax_handles{jj}(ii), x, z, real(data_FG), imag(data_FG));
                 % TODO: make the quiver actually functional, add quiver
                 % reference size
+                q_scale = 1; dn = 8;
+                u = data_FG(1:dn:size(x, 1), 1:dn:size(z, 1));
+
+                vekLeg('southwest', q_scale, .1, 'k');
+
+                vekplot2(x(1:dn:size(x, 1)), z(1:dn:size(z,1)), real(u), imag(u), q_scale, 'k')
+
             else
                 % Plot the rho_diff contours
                 for nn = 1:length(ColumnProperties{jj}.contourlevels)
