@@ -13,7 +13,7 @@ if nargin < 5 || isempty(zInds)
 
     zInds = 1:params.Nz;
 end
-
+var = char(var);
 switch lower(var)
     case 's'
         data = spins_reader_new('s', ii, xminInd:xmaxInd, zInds);

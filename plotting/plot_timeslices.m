@@ -233,6 +233,7 @@ for jj = 1:n_columns
         cbar_label = clab_dict(ColumnProperties{jj}.Field);
         if strcmpi(ColumnProperties{jj}.Type, 'model_diff')
             cbar_label = "$\Delta$"+cbar_label;
+            cbar_label = replace(cbar_label, "$$", "");
         end
         ylabel(c, cbar_label);
         c.Layout.Tile = 'north';
