@@ -168,7 +168,6 @@ for jj = 1:n_columns
 
             otherwise
                 error('DATA TYPE NOT KNOWN');
-
         end
 
         %PLOTTING BITS HERE

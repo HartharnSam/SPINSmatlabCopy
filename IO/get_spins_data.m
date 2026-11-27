@@ -1,15 +1,16 @@
 function data = get_spins_data(var, ii, xminInd, xmaxInd, zInds)
 %GET_SPINS_DATA - returns spins data, basically a wrapper for
 %spins_reader_new, but it can do some computations for certain derived variables
+
+params = spins_params;
 if nargin < 3 || isempty(xminInd)
     xminInd = 1;
 end
 if nargin < 4 || isempty(xmaxInd)
-    params = spins_params;
     xmaxInd = params.Nx;
 end
 if nargin < 5 || isempty(zInds)
-    params = spins_params;
+
     zInds = 1:params.Nz;
 end
 
@@ -62,7 +63,20 @@ switch lower(var)
             data = (eqn_of_state(spins_reader_new('t', ii, xminInd:xmaxInd,...
                 zInds), 0));
         end
+        data = rho_converter(data);
         %data1 = data1 + -0.5*params.delta_rho * tanh((z-params.rho_loc)/params.dz_rho);
+    case 'rho_prime'
+        try
+            rho0 = params.rho_0;
+
+            data = spins_reader_new('rho', ii, xminInd:xmaxInd, zInds);
+        catch
+            rho0 = params.rho_0;
+            data = (eqn_of_state(spins_reader_new('t', ii, xminInd:xmaxInd,...
+                zInds), 0));
+        end
+        data = rho_converter(data);
+        data = data - rho_0;
     case 'rho_z2'
         try
             data = spins_reader_new('rho_z', ii, xminInd:xmaxInd, zInds).^2;
