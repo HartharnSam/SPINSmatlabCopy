@@ -32,7 +32,11 @@ catch
     delta_rho = params.delta_rho_1+params.delta_rho_2;
 end
 rho_0 = params.rho_0;
+rho_top=params.rho_0-0.5*(params.rho_0*params.delta_rho); %Defines density in top and bottom layers user rho_0 (average density) and delta_rho (% change)
+rho_bot=2*params.rho_0-rho_top;
 
-rho_new = rho_0.*(1 + delta_rho/2 + rho.*(delta_rho.*(1+delta_rho) + 1));
+%rho_new = rho_0.*(1 + delta_rho/2 + rho.*(delta_rho.*(1+delta_rho) + 1)); % This is actually rho prime
+rho_new = rho_0.*(1 + delta_rho/2 + rho.*(delta_rho.*(1+delta_rho) + 1))+rho_top; %This is rho prime plus rho bot
+
 end
 

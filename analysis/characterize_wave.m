@@ -81,11 +81,7 @@ end
 % Uncomment if one isopycnal:
  contval = 0; %#ok
  config = {'depr'};
- if isTwoLayer
-     isopyc_loc = params.pyc_loc -params.h_halfwidth + 0.01;
- else
-     isopyc_loc = params.pyc_adj_loc;%-params.h_halfwidth;
- end
+ isopyc_loc = params.pyc_loc;
  if isvector(gd.z)
      contval = interp1(gd.z, strat, isopyc_loc);
  else

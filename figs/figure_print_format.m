@@ -68,11 +68,11 @@ if ~isempty(ax)
             end
             
             % Set the line width & Marker size
-            ax(ii).LineWidth = 1.5;
+            %ax(ii).LineWidth = 1.5;
             for i = 1:length(ax(ii).Children)
                 if isequal(class(ax(ii).Children(i)), 'matlab.graphics.chart.primitive.Line')
                     if isequal(get(groot, 'DefaultLineLineWidth'), ax(ii).Children(i).LineWidth)
-                        ax(ii).Children(i).LineWidth = 1.5;
+                        %ax(ii).Children(i).LineWidth = 1.5;
                     end
                 end
                 if isfield(ax(ii).Children(i), 'MarkerFaceColor')

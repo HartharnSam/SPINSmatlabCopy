@@ -6,13 +6,13 @@ fig = gcf;
 fig.Position = groot().MonitorPositions(end, :); % Set figure to full screen
 
 % Initialise video writer
-vid = VideoWriter('FILENAME.mp4', 'MPEG-4');
+vid = VideoWriter('collision_test.avi', 'Motion JPEG AVI');
 vid.Quality = 100; % avoids aggressive compression 
-vid.FrameRate = 4;
+vid.FrameRate = 1;
 open(vid);
 
-t1 = 0; % start time
-t2 = 50; %end time
+t1 = 20; % start time
+t2 = 120; %end time
 
 % Single Panel
 ax = axes;
