@@ -87,29 +87,45 @@ for jj = 1:n_columns
         case 'lab'
             % First read in filenames for each camera, and get the grids
             % set up
-            %for kk = 1:length(ColumnProperties{jj}.DirectoryName)
-            kk = 1;
 
-            if isfield(ColumnProperties{jj}, 'Field') && strcmpi(ColumnProperties{jj}.Field, 'image')
-                fname_base = 'output_####.dfi';
-                fname{kk} = fullfile(ColumnProperties{jj}.DirectoryName{kk}, fname_base);
+            % Set the filename structure if not set in ColumnProperties{jj}
+            if isfield(ColumnProperties{jj}, "wildcrd")
+                wildcrd = ColumnProperties{jj}.wildcrd;
             else
-                fname_base = 'piv_####.dfi';
-                fname{kk} = fullfile(ColumnProperties{jj}.DirectoryName{kk}, fname_base);
+                wildcrd = "###";
+            end
+            sprintf_fmt = strrep('%0#d', '#', string(strlength(wildcrd)));
+
+            if isfield(ColumnProperties{jj}, "FNameBase")
+                fname_base = ColumnProperties{jj}.FNameBase;
+            else
+                if isfield(ColumnProperties{jj}, 'Field') && strcmpi(ColumnProperties{jj}.Field, 'image')
+                    fname_base = "output_"+wildcrd+".dfi";
+                else
+                    fname_base = "piv_"+wildcrd+".dfi";
+                end
+            end
+            % Check how many directories and
+            if iscell(ColumnProperties{jj}.DirectoryName)
+                n_dirs = numel(ColumnProperties{jj}.DirectoryName);
+                error("Not currently configured for multiple cameras")
+                %              [x, z] = get_combined_grid(dirs, fname_base, wildcrd);
+            else
+                n_dirs = 1;
+                fname = fullfile(ColumnProperties{jj}.DirectoryName, fname_base);
+                fnm_ii = strrep(fname, wildcrd, sprintf(sprintf_fmt, first_frame(fname_base, wildcrd))); % Fix this 04d thing to match wildcard length
+                im = dfiread(fnm_ii); % read .dfi file
+                [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, x, z]  = dfi_grid_read(im);
             end
 
-            fnm_ii = strrep(fname{kk}, '####', sprintf('%04d',0));
-            im = dfiread(fnm_ii); % read .dfi file
-            [x_ext(kk, :), z_ext(kk, :), dx(kk), dz(kk), nx(kk), nz(kk), x0(kk), z0(kk), tmpx, tmpz]  = dfi_grid_read(im);
-
-            x(kk, 1:nx(kk)) = tmpx;
-            z(kk, 1:nz(kk)) = tmpz;
-
-            if strcmpi(ColumnProperties{jj}.Field, 'image'); field_ii = 1;
-            elseif strcmpi(ColumnProperties{jj}.Field, 'vorty'); field_ii = 3;
-            elseif strcmpi(ColumnProperties{jj}.Field, 'u'); field_ii = 1;
-            elseif strcmpi(ColumnProperties{jj}.Field, 'w'); field_ii = 2;
-            else error("Unrecognised data type/Field for lab data");
+            if isfield(ColumnProperties{jj}, "Index"); field_ii = ColumnProperties{jj}.Index;
+            else
+                if strcmpi(ColumnProperties{jj}.Field, 'image'); field_ii = 1;
+                elseif strcmpi(ColumnProperties{jj}.Field, 'vorty'); field_ii = 3;
+                elseif strcmpi(ColumnProperties{jj}.Field, 'u'); field_ii = 1;
+                elseif strcmpi(ColumnProperties{jj}.Field, 'w'); field_ii = 2;
+                else error("Unrecognised data type/Field for lab data");
+                end
             end
     end
 
@@ -132,6 +148,7 @@ for jj = 1:n_columns
                 data = get_spins_data(var, ColumnProperties{jj}.Times(ii));
                 % TODO: Consider efficiency of including xinds and z inds here
                 prevDir = pwd;
+                cd(orig_dir)
                 cd(ColumnProperties{jj}.ReferenceDirectory)
                 ref_data = get_spins_data(var, ColumnProperties{jj}.RefTimes(ii));
                 cd(prevDir);
@@ -147,17 +164,20 @@ for jj = 1:n_columns
                 end
 
             case 'lab'
-                fnm_ii = strrep(fname{kk}, '####', sprintf('%04d',ColumnProperties{jj}.Times(ii)));
-                im = dfiread(fnm_ii); % read .dfi file
-                data = im.cdata(:, :, field_ii);
-                %TODO: Add in multi-camera blending from
-                %combine_digiflow_avi here
+                if n_dirs == 1
+                    fnm_ii = strrep(fname, wildcrd, sprintf(sprintf_fmt,ColumnProperties{jj}.Times(ii)));
+                    im = dfiread(fnm_ii); % read .dfi file
+                    data = im.cdata(:, :, field_ii);
+                 %   data = imgaussfilt(data, 15, 'FilterSize', [25 25]); % filter to smooth image (and thus the detected edges)
+                else
+                    data = get_combined_im(ColumnProperties{jj}.DirectoryName, fname_base, wildcrd, X, Z, ColumnProperties{jj}.Times(ii));
+                end
+
                 %TODO: Consider adding KE etc functionality
 
                 if isfield(ColumnProperties{jj}, "FGType")
                     if strcmpi(ColumnProperties{jj}.FGType, "quiver")
-                        error("This needs efficiency fixes before being usable, be careful of memory")
-                        fnm_ii = strrep(fname{kk}, '####', sprintf('%04d',ColumnProperties{jj}.Times(ii)));
+                        fnm_ii = strrep(fname{kk}, wildcrd, sprintf(sprintf_fmt,ColumnProperties{jj}.Times(ii))); % TODO: Set fname independently, sort kk part
                         im = dfiread(fnm_ii); % read .dfi file
                         data_FG = im.cdata(:, :, 1)+(1i.*im.cdata(:, :, 2));
                     else
@@ -175,7 +195,7 @@ for jj = 1:n_columns
 
         clim(ax_handles{jj}(ii), c_range);
         try
-            clrmap = cmap_dict(ColumnProperties{jj}.Field); 
+            clrmap = cmap_dict(ColumnProperties{jj}.Field);
             clrmap = clrmap{1};
         catch
             clrmap = @() cmocean('amp');
@@ -190,6 +210,13 @@ for jj = 1:n_columns
                 quiver(ax_handles{jj}(ii), x, z, real(data_FG), imag(data_FG));
                 % TODO: make the quiver actually functional, add quiver
                 % reference size
+                q_scale = 1; dn = 8;
+                u = data_FG(1:dn:size(x, 1), 1:dn:size(z, 1));
+
+                vekLeg('southwest', q_scale, .1, 'k');
+
+                vekplot2(x(1:dn:size(x, 1)), z(1:dn:size(z,1)), real(u), imag(u), q_scale, 'k')
+
             else
                 % Plot the rho_diff contours
                 for nn = 1:length(ColumnProperties{jj}.contourlevels)
@@ -203,7 +230,7 @@ for jj = 1:n_columns
         end
 
         %% Do formatting for each axis
-        %daspect(ax_handles{jj}(ii), [1 100 1]); % Optional set daspect
+        daspect(ax_handles{jj}(ii), [1 1 1]); % TODO: Optional set daspect
         %here
         if ii == n_times
             xlabel(ax_handles{jj}(ii), '$x$ (m)');
@@ -229,10 +256,11 @@ for jj = 1:n_columns
     end
 
     if any(jj == labelled_columns) % Development note, it would improve ntitle placement for this to be done before ntitle
-        c = colorbar(ax_handles{jj}(ii)); 
+        c = colorbar(ax_handles{jj}(ii));
         cbar_label = clab_dict(ColumnProperties{jj}.Field);
         if strcmpi(ColumnProperties{jj}.Type, 'model_diff')
             cbar_label = "$\Delta$"+cbar_label;
+            cbar_label = replace(cbar_label, "$$", "");
         end
         ylabel(c, cbar_label);
         c.Layout.Tile = 'north';
